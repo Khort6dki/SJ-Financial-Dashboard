@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SJ Financial Dashboard</title>
+  <style>
+    :root {
+      --navy: #0d1b2a;
+      --blue: #2457c5;
+      --pale-blue: #edf3ff;
+      --green: #43a047;
+      --red: #e45b63;
+      --orange: #f29d38;
+      --text: #182230;
+      --muted: #667085;
+      --border: #e6eaf0;
+      --bg: #f7f8fb;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    .app { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      width: 220px;
+      background: var(--navy);
+      color: #fff;
+      padding: 28px 18px;
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      inset: 0 auto 0 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 21px;
+      font-weight: 750;
+      margin: 0 10px 38px;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border: 2px solid #fff;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+    }
+
+    .nav { display: grid; gap: 8px; }
+
+    .nav a {
+      color: #b9c3d1;
+      text-decoration: none;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .nav a.active { background: var(--blue); color: #fff; }
+    .nav a:hover { background: rgba(255,255,255,.08); color: #fff; }
+
+    .main { margin-left: 220px; width: calc(100% - 220px); }
+
+    .topbar {
+      height: 78px;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 38px;
+    }
+
+    .topbar h1 { font-size: 22px; margin: 0; }
+
+    .profile { display: flex; align-items: center; gap: 10px; }
+
+    .avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #dce7ff;
+      color: var(--blue);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+    }
+
+    .content { padding: 28px 38px 40px; }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(16,24,40,.025);
+    }
+
+    .metric { padding: 20px; }
+    .metric-label { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+    .metric-value { font-size: 25px; font-weight: 750; }
+    .metric-change { margin-top: 8px; font-size: 12px; }
+    .positive { color: var(--green); }
+    .negative { color: var(--red); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 22px;
+    }
+
+    .panel { padding: 20px; }
+    .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .panel h2 { margin: 0; font-size: 16px; }
+    .period { color: var(--muted); font-size: 12px; }
+
+    .chart {
+      height: 260px;
+      display: flex;
+      align-items: flex-end;
+      gap: 18px;
+      padding: 15px 8px 28px;
+      border-bottom: 1px solid var(--border);
+      background: repeating-linear-gradient(to bottom, transparent 0, transparent 57px, #edf0f5 58px);
+      position: relative;
+    }
+
+    .bar-group {
+      height: 100%;
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 5px;
+      position: relative;
+    }
+
+    .bar { width: 15px; border-radius: 4px 4px 0 0; }
+    .bar.income { background: var(--blue); }
+    .bar.expense { background: #b9c7dd; }
+
+    .bar-group span {
+      position: absolute;
+      bottom: -22px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .legend { display: flex; justify-content: flex-end; gap: 18px; margin-top: 22px; font-size: 12px; color: var(--muted); }
+    .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; }
+
+    .table { width: 100%; border-collapse: collapse; }
+    .table th { color: var(--muted); font-size: 11px; text-align: left; padding: 9px 4px 12px; border-bottom: 1px solid var(--border); }
+    .table td { font-size: 12px; padding: 13px 4px; border-bottom: 1px solid #f0f2f5; }
+    .table tr:last-child td { border-bottom: 0; }
+    .tag { padding: 4px 8px; border-radius: 12px; font-size: 10px; }
+    .tag.income { background: #eaf7ec; color: var(--green); }
+    .tag.expense { background: #fff0ef; color: var(--red); }
+
+    @media (max-width: 1000px) {
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 700px) {
+      .sidebar { width: 72px; padding: 24px 10px; }
+      .brand { margin: 0 10px 38px; }
+      .brand-text, .nav span { display: none; }
+      .nav a { justify-content: center; }
+      .main { margin-left: 72px; width: calc(100% - 72px); }
+      .topbar, .content { padding-left: 18px; padding-right: 18px; }
+      .profile div { display: none; }
+      .metrics { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">SJ</div><span class="brand-text">SJ Finance</span></div>
+      <nav class="nav">
+        <a class="active" href="#"><span>◫</span><span>Overview</span></a>
+        <a href="#"><span>↗</span><span>Transactions</span></a>
+        <a href="#"><span>▦</span><span>Accounts</span></a>
+        <a href="#"><span>◷</span><span>Reports</span></a>
+        <a href="#"><span>⚙</span><span>Settings</span></a>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <h1>Dashboard</h1>
+        <div class="profile">
+          <div><strong>Antony Sithole </strong><br><small style="color:#667085">Administrator</small></div>
+          <div class="avatar">ACS</div>
+        </div>
+      </header>
+
+      <section class="content">
+        <div class="metrics">
+          <article class="card metric"><div class="metric-label">Total Balance</div><div class="metric-value">$84,560.00</div><div class="metric-change positive">↗ 12.5% from last month</div></article>
+          <article class="card metric"><div class="metric-label">Monthly Income</div><div class="metric-value">$12,480.00</div><div class="metric-change positive">↗ 8.2% from last month</div></article>
+          <article class="card metric"><div class="metric-label">Monthly Expenses</div><div class="metric-value">$7,250.00</div><div class="metric-change negative">↗ 3.1% from last month</div></article>
+          <article class="card metric"><div class="metric-label">Savings Rate</div><div class="metric-value">41.9%</div><div class="metric-change positive">↗ 5.4% from last month</div></article>
+        </div>
+
+        <div class="grid">
+          <article class="card panel">
+            <div class="panel-header"><h2>Cash Flow</h2><span class="period">Last 6 months⌄</span></div>
+            <div class="chart">
+              <div class="bar-group"><div class="bar income" style="height:58%"></div><div class="bar expense" style="height:38%"></div><span>Jan</span></div>
+              <div class="bar-group"><div class="bar income" style="height:68%"></div><div class="bar expense" style="height:44%"></div><span>Feb</span></div>
+              <div class="bar-group"><div class="bar income" style="height:62%"></div><div class="bar expense" style="height:48%"></div><span>Mar</span></div>
+              <div class="bar-group"><div class="bar income" style="height:76%"></div><div class="bar expense" style="height:52%"></div><span>Apr</span></div>
+              <div class="bar-group"><div class="bar income" style="height:82%"></div><div class="bar expense" style="height:46%"></div><span>May</span></div>
+              <div class="bar-group"><div class="bar income" style="height:91%"></div><div class="bar expense" style="height:55%"></div><span>Jun</span></div>
+            </div>
+            <div class="legend"><span><i style="background:#2457c5"></i>Income</span><span><i style="background:#b9c7dd"></i>Expenses</span></div>
+          </article>
+
+          <article class="card panel">
+            <div class="panel-header"><h2>Recent Transactions</h2><span class="period">View all</span></div>
+            <table class="table">
+              <thead><tr><th>Description</th><th>Date</th><th>Amount</th></tr></thead>
+              <tbody>
+                <tr><td>Salary Deposit</td><td>Jun 28</td><td class="positive">+$5,200</td></tr>
+                <tr><td>Adobe Creative</td><td>Jun 27</td><td class="negative">-$54.99</td></tr>
+                <tr><td>Client Payment</td><td>Jun 25</td><td class="positive">+$2,400</td></tr>
+                <tr><td>Office Rental</td><td>Jun 24</td><td class="negative">-$1,200</td></tr>
+                <tr><td>Market Return</td><td>Jun 22</td><td class="positive">+$680</td></tr>
+              </tbody>
+            </table>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
