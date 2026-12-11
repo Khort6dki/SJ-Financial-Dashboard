@@ -42,14 +42,7 @@
 						<h3>Line items</h3>
 						<button id="add-line-item" class="secondary-button" type="button">+ Add line item</button>
 					</div>
-					<div class="line-items-table-wrap">
-						<table class="line-items-table">
-							<thead>
-								<tr><th>Description</th><th>Amount</th><th><span class="visually-hidden">Actions</span></th></tr>
-							</thead>
-							<tbody id="line-items"></tbody>
-						</table>
-					</div>
+                    <div id="line-items" class="line-items-list"></div>
 					<div class="invoice-total"><span>Total</span><strong id="invoice-total">R0.00</strong></div>
 				</div>
 
@@ -136,43 +129,46 @@
 				return zarFormatter.format(Number(value) || 0);
 			}
 
-			function updateInvoiceTotal() {
-				const total = [...lineItems.querySelectorAll('tr')].reduce((sum, row) => {
-					const quantity = Number(row.querySelector('[name="quantity"]').value) || 0;
-					const unitPrice = Number(row.querySelector('[name="unitPrice"]').value) || 0;
-					return sum + quantity * unitPrice;
-				}, 0);
-				invoiceTotal.textContent = formatZar(total);
-			}
+            function updateInvoiceTotal() {
+                const total = [...lineItems.querySelectorAll('[name="amount"]')]
+                    .reduce((sum, input) => sum + (Number(input.value) || 0), 0);
+                invoiceTotal.textContent = formatZar(total);
+            }
 
-			function updateLineAmount(row) {
-				const quantity = Number(row.querySelector('[name="quantity"]').value) || 0;
-				const unitPrice = Number(row.querySelector('[name="unitPrice"]').value) || 0;
-				row.querySelector('.line-amount').textContent = formatZar(quantity * unitPrice);
-				updateInvoiceTotal();
-			}
+			let lineItemCount = 0;
 
-			function addLineItem(description = '', quantity = 1, unitPrice = '') {
-				const row = document.createElement('tr');
-				row.innerHTML = `
-					<td><input name="description" maxlength="160" required placeholder="Products or services"></td>
-					<td><input name="quantity" type="number" min="0.01" step="0.01" required value="${quantity}"></td>
-					<td><input name="unitPrice" type="number" min="0" step="0.01" required placeholder="0.00"></td>
-					<td class="line-amount">${formatZar(0)}</td>
-					<td><button class="remove-line" type="button" aria-label="Remove line item">Remove</button></td>
-				`;
-				row.querySelector('[name="description"]').value = description;
-				row.querySelector('[name="unitPrice"]').value = unitPrice;
-				row.querySelectorAll('input').forEach(input => input.addEventListener('input', () => updateLineAmount(row)));
-				row.querySelector('.remove-line').addEventListener('click', () => {
-					row.remove();
-					if (!lineItems.children.length) addLineItem();
-					updateInvoiceTotal();
-				});
-				lineItems.appendChild(row);
-				updateLineAmount(row);
-				row.querySelector('[name="description"]').focus();
-			}
+            function addLineItem(service = '', description = '', amount = '') {
+                lineItemCount += 1;
+                const item = document.createElement('div');
+                item.className = 'line-item';
+                item.innerHTML = `
+                    <div class="field">
+                        <label for="service-${lineItemCount}">Service</label>
+                        <input id="service-${lineItemCount}" name="service" maxlength="100" required placeholder="Service provided">
+                    </div>
+                    <div class="field">
+                        <label for="description-${lineItemCount}">Description</label>
+                        <input id="description-${lineItemCount}" name="description" maxlength="160" required placeholder="Description of the work">
+                    </div>
+                    <div class="field">
+                        <label for="amount-${lineItemCount}">Amount (ZAR)</label>
+                        <input id="amount-${lineItemCount}" name="amount" type="number" min="0" step="0.01" required placeholder="0.00">
+                    </div>
+                    <button class="remove-line" type="button" aria-label="Remove line item">Remove</button>
+                `;
+                item.querySelector('[name="service"]').value = service;
+                item.querySelector('[name="description"]').value = description;
+                item.querySelector('[name="amount"]').value = amount;
+                item.querySelector('[name="amount"]').addEventListener('input', updateInvoiceTotal);
+                item.querySelector('.remove-line').addEventListener('click', () => {
+                    item.remove();
+                    if (!lineItems.children.length) addLineItem();
+                    updateInvoiceTotal();
+                });
+                lineItems.appendChild(item);
+                updateInvoiceTotal();
+                item.querySelector('[name="service"]').focus();
+            }
 
 			function save() {
 				try {
